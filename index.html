@@ -26,6 +26,7 @@
         }
 
         .scene-container {
+            position: relative; /* Adicionado para ser o contexto de posicionamento */
             width: 100%;
             height: 100%;
             display: flex;
@@ -83,7 +84,7 @@
             will-change: transform, bottom;
         }
         
-        .ranking-podium {
+        .ranking-podium-wrapper {
             position: absolute;
             top: 15%;
             left: 50%;
@@ -91,13 +92,38 @@
             width: 90%;
             max-width: 500px;
             z-index: 20;
-            /* Alteração para melhor contraste */
-            background: rgba(255, 255, 255, 0.75);
+        }
+
+        .ranking-podium {
+            background: rgba(255, 255, 255, 0.8);
             backdrop-filter: blur(8px);
             border-radius: 10px;
             padding: 10px;
             border: 1px solid rgba(255,255,255,0.2);
+            max-height: 65vh;
+            overflow-y: auto;
+            scrollbar-width: none; /* Firefox */
         }
+        .ranking-podium::-webkit-scrollbar { display: none; } /* Chrome, Safari, Opera */
+
+        .scroll-button {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 30px;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            z-index: 25;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .scroll-button.up { top: -15px; }
+        .scroll-button.down { bottom: -15px; }
 
         .rank-item {
             display: flex;
@@ -116,7 +142,7 @@
         .rank-position {
             font-size: 1.2rem;
             font-weight: 900;
-            color: #2d3748; /* Cor mais escura */
+            color: #2d3748;
             width: 40px;
             flex-shrink: 0;
             text-align: center;
@@ -126,7 +152,6 @@
         
         .kart-info { padding-left: 0.5rem; }
         .kart-info .name { font-weight: 700; color: #1a202c; }
-        /* Alteração para melhor contraste */
         .kart-info .rank { font-size: 0.8rem; color: #2d3748; }
         
         #recife-details-panel {
@@ -143,7 +168,8 @@
 <body>
 
     <div class="scene-container">
-        <header class="text-center p-4 z-30 flex-shrink-0">
+        <header class="text-center p-4 z-30 flex-shrink-0 relative">
+             <div class="absolute inset-0 bg-black/20 backdrop-blur-sm -z-10"></div>
             <a href="https://jamildo.com" target="_blank">
                 <img src="https://jamildo.com/media/uploads/logojamildo.png" alt="Logo Jamildo" class="h-8 mx-auto mb-2" onerror="this.onerror=null; this.src='https://placehold.co/200x40/024796/ffffff?text=Jamildo';">
             </a>
@@ -153,12 +179,18 @@
         <div class="racetrack">
             <div class="road"><div class="lane-lines"></div></div>
             <div id="karts-container"></div>
-            <div id="ranking-podium" class="ranking-podium"></div>
-            <div id="start-button-container" class="absolute inset-0 flex items-center justify-center z-30">
-                 <button id="start-race-btn" class="bg-jamildo-laranja text-white font-bold py-4 px-8 rounded-full shadow-lg text-xl transform hover:scale-105 transition-transform">
-                    Iniciar Corrida 🏁
-                </button>
+            <div id="ranking-podium-wrapper" class="ranking-podium-wrapper hidden">
+                <button id="scroll-up-btn" class="scroll-button up hidden">▲</button>
+                <div id="ranking-podium" class="ranking-podium"></div>
+                <button id="scroll-down-btn" class="scroll-button down hidden">▼</button>
             </div>
+        </div>
+
+        <!-- Botão movido para fora do racetrack para evitar problemas de sobreposição -->
+        <div id="start-button-container" class="absolute inset-0 flex items-center justify-center z-30">
+             <button id="start-race-btn" class="bg-jamildo-laranja text-white font-bold py-4 px-8 rounded-full shadow-lg text-xl transform hover:scale-105 transition-transform">
+                Iniciar Corrida 🏁
+            </button>
         </div>
     </div>
 
@@ -206,7 +238,10 @@
         const recifePanel = document.getElementById('recife-details-panel');
         const closePanelBtn = document.getElementById('close-panel-btn');
         const kartsContainer = document.getElementById('karts-container');
+        const podiumWrapper = document.getElementById('ranking-podium-wrapper');
         const podium = document.getElementById('ranking-podium');
+        const scrollUpBtn = document.getElementById('scroll-up-btn');
+        const scrollDownBtn = document.getElementById('scroll-down-btn');
         
         const kartColors = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef'];
 
@@ -221,30 +256,26 @@
             startBtnContainer.style.display = 'none';
             podium.innerHTML = '';
             kartsContainer.innerHTML = '';
+            podiumWrapper.classList.add('hidden');
             
             const sortedMunicipios = [...municipios].sort((a,b) => a.rank - b.rank);
 
             sortedMunicipios.forEach((municipio, index) => {
-                // Criar os karts para a animação
                 const kart = document.createElement('div');
                 kart.className = 'kart';
                 const color = municipio.isRecife ? '' : kartColors[index % kartColors.length];
                 kart.innerHTML = createKartSVG(color, municipio.isRecife);
                 
-                // Posição horizontal aleatória na largada
                 const startLeft = 20 + Math.random() * 60;
                 kart.style.left = `${startLeft}%`;
                 kartsContainer.appendChild(kart);
 
-                // Animação de subida
                 setTimeout(() => {
                     const endTop = 10 + (index * 8);
-                    const endLeft = 30 + (index % 2 === 0 ? -5 : 5) * (index/2);
                     kart.style.bottom = `${100 - endTop}%`;
                     kart.style.transform = `translateX(-50%) scale(${1 - (index * 0.05)})`;
                 }, 100);
 
-                // Criar o item do pódio (inicialmente invisível)
                 const rankItem = document.createElement('div');
                 rankItem.className = 'rank-item';
                 if (municipio.isRecife) {
@@ -262,20 +293,44 @@
                 podium.appendChild(rankItem);
             });
             
-            // Revelar o pódio após a corrida
             setTimeout(() => {
-                kartsContainer.style.display = 'none'; // Esconde os karts da animação
+                kartsContainer.style.display = 'none';
+                podiumWrapper.classList.remove('hidden');
                 const rankItems = document.querySelectorAll('.rank-item');
                 rankItems.forEach((item, index) => {
                     setTimeout(() => {
                         item.classList.add('visible');
                     }, index * 100);
                 });
-            }, 3000); // Duração da animação + tempo extra
+                setTimeout(checkPodiumScroll, rankItems.length * 100 + 50);
+            }, 3000);
+        }
+
+        function checkPodiumScroll() {
+            const isScrollable = podium.scrollHeight > podium.clientHeight;
+            const isAtTop = podium.scrollTop === 0;
+            const isAtBottom = podium.scrollHeight - podium.scrollTop >= podium.clientHeight -1; // -1 for precision issues
+
+            if (!isScrollable) {
+                scrollUpBtn.classList.add('hidden');
+                scrollDownBtn.classList.add('hidden');
+                return;
+            }
+            scrollUpBtn.classList.toggle('hidden', isAtTop);
+            scrollDownBtn.classList.toggle('hidden', isAtBottom);
         }
 
         startBtn.addEventListener('click', startRace);
         closePanelBtn.addEventListener('click', () => recifePanel.classList.remove('visible'));
+        
+        scrollUpBtn.addEventListener('click', () => {
+            podium.scrollBy({ top: -100, behavior: 'smooth' });
+        });
+        scrollDownBtn.addEventListener('click', () => {
+            podium.scrollBy({ top: 100, behavior: 'smooth' });
+        });
+        podium.addEventListener('scroll', checkPodiumScroll);
+
     </script>
 </body>
 </html>
