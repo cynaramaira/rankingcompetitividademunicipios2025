@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Corrida dos Municípios - Pernambuco 2025</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --laranja-jamildo: #f83d03;
+            --azul-marinho-jamildo: #024796;
+            --pista-asfalto: #4a5568;
+            --pista-grama: #4c956c;
+            --ceu-azul: #87ceeb;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--pista-grama);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        .scene-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(to bottom, var(--ceu-azul) 20%, var(--pista-grama) 20%);
+            overflow: hidden;
+        }
+
+        .racetrack {
+            position: relative;
+            width: 100%;
+            flex-grow: 1;
+            perspective: 800px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .road {
+            position: absolute;
+            width: 100%;
+            max-width: 600px;
+            height: 150%;
+            bottom: -25%;
+            background: var(--pista-asfalto);
+            transform-origin: top center;
+            transform: perspective(300px) rotateX(60deg);
+            border-left: 20px solid #e2e8f0;
+            border-right: 20px solid #e2e8f0;
+        }
+
+        .lane-lines {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 100%;
+            background-image: linear-gradient(to bottom, white 50%, transparent 50%);
+            background-size: 10px 80px;
+            animation: move-lines 1.5s linear infinite;
+        }
+
+        @keyframes move-lines {
+            from { background-position-y: 0; }
+            to { background-position-y: -160px; }
+        }
+
+        .kart {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            z-index: 15;
+            bottom: -80px;
+            transition: all 3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            will-change: transform, bottom;
+        }
+        
+        .ranking-podium {
+            position: absolute;
+            top: 15%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 500px;
+            z-index: 20;
+            /* Alteração para melhor contraste */
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(8px);
+            border-radius: 10px;
+            padding: 10px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .rank-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+        }
+        
+        .rank-item.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .rank-position {
+            font-size: 1.2rem;
+            font-weight: 900;
+            color: #2d3748; /* Cor mais escura */
+            width: 40px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+        
+        .kart-icon { width: 50px; height: 50px; }
+        
+        .kart-info { padding-left: 0.5rem; }
+        .kart-info .name { font-weight: 700; color: #1a202c; }
+        /* Alteração para melhor contraste */
+        .kart-info .rank { font-size: 0.8rem; color: #2d3748; }
+        
+        #recife-details-panel {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: white; z-index: 50;
+            transform: translateY(100%);
+            transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            border-top-left-radius: 20px; border-top-right-radius: 20px;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.3);
+        }
+        #recife-details-panel.visible { transform: translateY(0); }
+    </style>
+</head>
+<body>
+
+    <div class="scene-container">
+        <header class="text-center p-4 z-30 flex-shrink-0">
+            <a href="https://jamildo.com" target="_blank">
+                <img src="https://jamildo.com/media/uploads/logojamildo.png" alt="Logo Jamildo" class="h-8 mx-auto mb-2" onerror="this.onerror=null; this.src='https://placehold.co/200x40/024796/ffffff?text=Jamildo';">
+            </a>
+            <h1 class="text-2xl md:text-4xl font-black text-white" style="text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">A Corrida dos Municípios</h1>
+        </header>
+
+        <div class="racetrack">
+            <div class="road"><div class="lane-lines"></div></div>
+            <div id="karts-container"></div>
+            <div id="ranking-podium" class="ranking-podium"></div>
+            <div id="start-button-container" class="absolute inset-0 flex items-center justify-center z-30">
+                 <button id="start-race-btn" class="bg-jamildo-laranja text-white font-bold py-4 px-8 rounded-full shadow-lg text-xl transform hover:scale-105 transition-transform">
+                    Iniciar Corrida 🏁
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="recife-details-panel" class="p-6 max-h-[80vh] overflow-y-auto">
+        <button id="close-panel-btn" class="absolute top-4 right-4 text-3xl text-gray-400 hover:text-gray-800">&times;</button>
+        <div class="text-center mb-6">
+            <h2 class="text-3xl font-black text-jamildo-azul">Desempenho do Recife</h2>
+            <p class="text-lg text-gray-600">61ª Posição Nacional <span class="font-bold text-jamildo-laranja">(Queda de 8 posições)</span></p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div>
+                <h3 class="font-bold text-xl mb-3 text-gray-700">Principais Oscilações</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-center"><span class="text-2xl mr-3">🟢</span><div><span class="font-bold">Acesso à Saúde:</span> Subiu 176 posições</div></li>
+                    <li class="flex items-center"><span class="text-2xl mr-3">🔴</span><div><span class="font-bold">Qualidade da Saúde:</span> Caiu 100 posições</div></li>
+                    <li class="flex items-center"><span class="text-2xl mr-3">🔴</span><div><span class="font-bold">Saneamento:</span> Caiu 40 posições</div></li>
+                    <li class="flex items-center"><span class="text-2xl mr-3">🔴</span><div><span class="font-bold">Segurança Pública:</span> Caiu 19 posições</div></li>
+                </ul>
+            </div>
+            <div>
+                <h3 class="font-bold text-xl mb-3 text-gray-700">Destaques</h3>
+                <div class="bg-green-100 p-4 rounded-lg mb-3">
+                    <p class="font-bold text-green-800">Melhor Posição</p>
+                    <p class="text-2xl font-black text-green-600">7º lugar em Capital Humano</p>
+                </div>
+                <div class="bg-red-100 p-4 rounded-lg">
+                    <p class="font-bold text-red-800">Pior Posição</p>
+                    <p class="text-2xl font-black text-red-600">387º lugar em Segurança Pública</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const municipios = [
+            { nome: 'Recife', rank: 61, isRecife: true }, { nome: 'Serra Talhada', rank: 222 },
+            { nome: 'Caruaru', rank: 225 }, { nome: 'Garanhuns', rank: 229 },
+            { nome: 'Goiana', rank: 234 }, { nome: 'Abreu e Lima', rank: 253 },
+            { nome: 'Petrolina', rank: 259 }, { nome: 'Araripina', rank: 262 },
+            { nome: 'Belo Jardim', rank: 264 }, { nome: 'Gravatá', rank: 275 },
+        ];
+
+        const startBtn = document.getElementById('start-race-btn');
+        const startBtnContainer = document.getElementById('start-button-container');
+        const recifePanel = document.getElementById('recife-details-panel');
+        const closePanelBtn = document.getElementById('close-panel-btn');
+        const kartsContainer = document.getElementById('karts-container');
+        const podium = document.getElementById('ranking-podium');
+        
+        const kartColors = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#3b82f6', '#8b5cf6', '#d946ef'];
+
+        function createKartSVG(color, isRecife = false) {
+            if (isRecife) {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-lg"><g transform="translate(0, 10)"><path d="M85,30 H15 C5,30 5,50 15,50 H85 C95,50 95,30 85,30 Z" fill="white" stroke="var(--azul-marinho-jamildo)" stroke-width="3"/><path d="M80,32 H20 V48 H80 Z" fill="#00529B"/><path d="M30,40 A20,20 0 0,0 70,40" fill="#F7E300" stroke="#009739" stroke-width="3"/><path d="M34,40 A16,16 0 0,0 66,40" fill="none" stroke="#E2001A" stroke-width="2.5"/><rect x="40" y="15" width="20" height="15" fill="#333"/><rect x="40" y="50" width="20" height="15" fill="#333"/></g></svg>`;
+            }
+            return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-lg"><g transform="translate(0, 10)"><path d="M85,30 H15 C5,30 5,50 15,50 H85 C95,50 95,30 85,30 Z" fill="${color}" stroke="rgba(0,0,0,0.3)" stroke-width="2"/><rect x="40" y="15" width="20" height="15" fill="#333"/><rect x="40" y="50" width="20" height="15" fill="#333"/><path d="M25,35 H75" stroke="white" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+        }
+
+        function startRace() {
+            startBtnContainer.style.display = 'none';
+            podium.innerHTML = '';
+            kartsContainer.innerHTML = '';
+            
+            const sortedMunicipios = [...municipios].sort((a,b) => a.rank - b.rank);
+
+            sortedMunicipios.forEach((municipio, index) => {
+                // Criar os karts para a animação
+                const kart = document.createElement('div');
+                kart.className = 'kart';
+                const color = municipio.isRecife ? '' : kartColors[index % kartColors.length];
+                kart.innerHTML = createKartSVG(color, municipio.isRecife);
+                
+                // Posição horizontal aleatória na largada
+                const startLeft = 20 + Math.random() * 60;
+                kart.style.left = `${startLeft}%`;
+                kartsContainer.appendChild(kart);
+
+                // Animação de subida
+                setTimeout(() => {
+                    const endTop = 10 + (index * 8);
+                    const endLeft = 30 + (index % 2 === 0 ? -5 : 5) * (index/2);
+                    kart.style.bottom = `${100 - endTop}%`;
+                    kart.style.transform = `translateX(-50%) scale(${1 - (index * 0.05)})`;
+                }, 100);
+
+                // Criar o item do pódio (inicialmente invisível)
+                const rankItem = document.createElement('div');
+                rankItem.className = 'rank-item';
+                if (municipio.isRecife) {
+                    rankItem.classList.add('cursor-pointer', 'bg-blue-100', 'rounded-lg', 'p-1', '-m-1');
+                    rankItem.addEventListener('click', () => recifePanel.classList.add('visible'));
+                }
+                rankItem.innerHTML = `
+                    <div class="rank-position">${index + 1}º</div>
+                    <div class="kart-icon">${createKartSVG(color, municipio.isRecife)}</div>
+                    <div class="kart-info">
+                        <div class="name">${municipio.nome}</div>
+                        <div class="rank">Posição Nacional: ${municipio.rank}ª</div>
+                    </div>
+                `;
+                podium.appendChild(rankItem);
+            });
+            
+            // Revelar o pódio após a corrida
+            setTimeout(() => {
+                kartsContainer.style.display = 'none'; // Esconde os karts da animação
+                const rankItems = document.querySelectorAll('.rank-item');
+                rankItems.forEach((item, index) => {
+                    setTimeout(() => {
+                        item.classList.add('visible');
+                    }, index * 100);
+                });
+            }, 3000); // Duração da animação + tempo extra
+        }
+
+        startBtn.addEventListener('click', startRace);
+        closePanelBtn.addEventListener('click', () => recifePanel.classList.remove('visible'));
+    </script>
+</body>
+</html>
